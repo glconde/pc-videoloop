@@ -3,26 +3,130 @@
 <head>
   <meta charset="UTF-8">
   <title>Video Loop</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
-    body, html {
+    html, body {
       margin: 0;
       padding: 0;
       height: 100%;
       background: black;
+    }
+    .wrap {
       display: flex;
-      justify-content: center;
       align-items: center;
+      justify-content: center;
+      height: 100%;
     }
     video {
       max-width: 100%;
       max-height: 100%;
     }
+    .tap {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: rgba(0,0,0,.6);
+      font: 600 18px system-ui, sans-serif;
+      z-index: 5;
+    }
+    .tap.show { display: flex; }
+    .tap button {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+    .hud {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      padding: 10px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      box-sizing: border-box;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,.5));
+    }
+    .bar {
+      flex: 1;
+      height: 6px;
+      background: rgba(255,255,255,.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+    }
+    .time {
+      color: #fff;
+      font: 500 12px/1 system-ui, sans-serif;
+      opacity: .9;
+    }
   </style>
 </head>
 <body>
-  <video autoplay loop muted playsinline>
-    <source src="res/SampleVideo_1280x720_2mb.mp4" type="video/mp4">
-    Your browser does not support the video tag.
-  </video>
+  <div class="wrap">
+    <video id="v"
+      autoplay
+      loop
+      muted
+      playsinline
+      webkit-playsinline
+      preload="auto"
+      poster="res/rockband.png">
+      <source src="res/final-vid.mp4" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+
+  <div id="tap" class="tap"><button>Tap to play</button></div>
+
+  <div class="hud">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="time" id="time">0:00 / 0:00</div>
+  </div>
+
+  <script>
+    const v = document.getElementById('v');
+    const tap = document.getElementById('tap');
+    const fill = document.getElementById('fill');
+    const time = document.getElementById('time');
+
+    // Ensure muted for autoplay
+    v.muted = true;
+
+    function tryPlay() {
+      return v.play().catch(() => {
+        tap.classList.add('show');
+      });
+    }
+
+    // Attempt autoplay
+    tryPlay();
+
+    // Resume on tap
+    ['touchstart','click'].forEach(evt => {
+      window.addEventListener(evt, () => {
+        if (v.paused) { v.muted = true; tryPlay(); tap.classList.remove('show'); }
+      }, { once:true });
+    });
+
+    // Progress indicator
+    function fmt(s){ s|=0; const m=(s/60)|0, r=(s%60)|0; return `${m}:${r.toString().padStart(2,'0')}`; }
+    function update() {
+      if (v.duration) {
+        const p = (v.currentTime / v.duration) * 100;
+        fill.style.width = `${p}%`;
+        time.textContent = `${fmt(v.currentTime)} / ${fmt(v.duration)}`;
+      }
+      requestAnimationFrame(update);
+    }
+    v.addEventListener('loadedmetadata', update, { once:true });
+    setTimeout(()=>{ if (!v.duration) update(); }, 1500);
+  </script>
 </body>
 </html>
